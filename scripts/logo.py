@@ -1,4 +1,5 @@
-"""Builds the logo, icons and social card from brand/*.png (the source art; keep it committed).
+"""Builds the logos, icons and social card from brand/*.png (the source art; keep it committed).
+brand/peak-lettering.png is the "Peak" lettering from 3.badge-trick.png, which 1.ticket.png and 2.badge.png were retyped with.
 Needs Pillow: python3 scripts/logo.py"""
 from pathlib import Path
 from PIL import Image, ImageChops
@@ -21,11 +22,13 @@ def keyed(path, box):
 
 
 logo = keyed(ROOT / 'brand/2.badge.png', (270, 0, 1270, 910))
-trick = keyed(ROOT / 'brand/3.badge-trick.png', (180, 40, 1370, 890))
+trick = keyed(ROOT / 'brand/3.badge-trick.png', (170, 10, 1380, 900))  # the sun's outline starts at y=29: keep it
+ticket = keyed(ROOT / 'brand/1.ticket.png', (30, 35, 1915, 675))  # the ticket without its tagline
 (OUT / 'ui').mkdir(parents=True, exist_ok=True)
 (OUT / 'img').mkdir(parents=True, exist_ok=True)
 logo.save(OUT / 'ui/logo.webp', quality=92)
 trick.save(OUT / 'ui/logo-trick.webp', quality=92)
+ticket.save(OUT / 'ui/logo-ticket.webp', quality=92)
 
 
 def on_cream(im, size, pad=0.1):
@@ -40,6 +43,6 @@ for name, size in (('favicon-32', 32), ('apple-touch-icon', 180), ('icon-192', 1
     on_cream(logo, size, 0.04 if size == 32 else 0.1).save(OUT / f'ui/{name}.png', optimize=True)
 
 card = Image.new('RGB', (1200, 630), CREAM)
-t = trick.resize((round(trick.width * 560 / trick.height), 560), Image.LANCZOS)
-card.paste(t, ((1200 - t.width) // 2, 35), t)
+t = trick.resize((round(trick.width * 570 / trick.height), 570), Image.LANCZOS)  # 30 px of cream above and below
+card.paste(t, ((1200 - t.width) // 2, 30), t)
 card.save(OUT / 'img/og-image.jpg', quality=88)

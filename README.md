@@ -33,3 +33,5 @@ VITE_SITE_URL=https://example.com/par/ npm run build -- --base=/par/
 `brand/` holds the source logo art. `scripts/logo.py` (needs Pillow) turns it into `public/assets/ui/` (logo, icons) and the social card. `scripts/startup-images.py` generates the iOS launch images into `public/assets/startup/`, which is not committed; CI runs it before the build, and locally use `pip install pillow && npm run startup`.
 
 Palette: Gold `#FDBF04`, Orange `#F86909`, Vermilion `#EE371B`, Deep teal `#03474E`, Vintage Cream `#FFF5E0`.
+
+The "Peak" lettering in `brand/1.ticket.png` and `brand/2.badge.png` was replaced with the one from `brand/3.badge-trick.png` (the lettering mask is `brand/peak-lettering.png`). The loading screen and iOS launch images use the ticket (`assets/ui/logo-ticket.webp`); the title screen uses the badge.

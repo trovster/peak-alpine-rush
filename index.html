@@ -64,17 +64,17 @@
     <style>
       html, body { margin: 0; height: 100%; background: #FFF5E0; }
       #splash { position: fixed; inset: 0; z-index: 99; background: #FFF5E0; transition: opacity 0.3s; }
-      /* the badge (assets/ui/logo.webp), dead centre: continues straight on from the iOS launch image (scripts/startup-images.py) */
-      .logo { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(70vw, 360px, 60vh); aspect-ratio: 1157 / 1045; }
+      /* the ticket (assets/ui/logo-ticket.webp), dead centre: continues straight on from the iOS launch image (scripts/startup-images.py) */
+      .logo { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(86vw, 560px, 147vh); aspect-ratio: 1885 / 640; }
       .logo img { display: block; width: 100%; height: 100%; animation: splash-pulse 1.2s ease-in-out infinite alternate; }
-      .logo-bar { position: absolute; left: 10%; right: 10%; top: calc(100% + 18px); height: 8px; border-radius: 4px; background: #03474E22; overflow: hidden; }
+      .logo-bar { position: absolute; left: 6%; right: 6%; top: calc(100% + 18px); height: 8px; border-radius: 4px; background: #03474E22; overflow: hidden; }
       .logo-bar i { display: block; width: 0; height: 100%; background: linear-gradient(90deg, #FDBF04, #F86909, #EE371B); transition: width 6s cubic-bezier(0.1, 0.7, 0.2, 1); }
-      @keyframes splash-pulse { to { transform: scale(1.03); } }
+      @keyframes splash-pulse { to { transform: scale(1.02); } }
     </style>
     <title>Peak Alpine Rush — A Skiing Game.</title>
   </head>
   <body>
-    <div id="splash" role="status" aria-label="Loading"><div class="logo"><img src="%BASE_URL%assets/ui/logo.webp" alt="Peak Alpine Rush" /><span class="logo-bar"><i id="splash-fill"></i></span></div></div>
+    <div id="splash" role="status" aria-label="Loading"><div class="logo"><img src="%BASE_URL%assets/ui/logo-ticket.webp" alt="Peak Alpine Rush" /><span class="logo-bar"><i id="splash-fill"></i></span></div></div>
     <script>requestAnimationFrame(function () { requestAnimationFrame(function () { document.getElementById('splash-fill').style.width = '88%' }) })</script>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
