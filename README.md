@@ -2,7 +2,7 @@
 
 # Peak Alpine Rush
 
-**One mountain. Endless runs. Unlimited tricks.**
+> **One mountain. Endless runs. Unlimited tricks.**
 
 A three-lane downhill freestyle game built with Three.js and TypeScript. Play with a keyboard or touch in a browser with WebGL 2. The production build caches the models and fonts for offline play after the first visit.
 
