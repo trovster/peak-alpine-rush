@@ -257,6 +257,18 @@ small,
   height: 1.22em;
   stroke-width: 2;
 }
+.best svg:last-child {
+  fill: none;
+  width: 1.05em;
+  height: 1.05em;
+}
+.share:disabled {
+  pointer-events: none;
+}
+.best:disabled svg:last-child,
+.link.share:disabled {
+  display: none;
+}
 #overlay {
   position: absolute;
   inset: 0;
@@ -305,6 +317,7 @@ small,
 }
 .ticket .link {
   font-size: 1em;
+  vertical-align: middle;
 }
 .ticket p {
   line-height: 1.35;
@@ -589,12 +602,11 @@ kbd:not(:first-child):not(:nth-child(2)) {
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   gap: 1.5vh;
   width: clamp(225px, 25vw, 350px);
   background: var(--cream);
   border-right: 4px solid;
-  padding: 3vh clamp(18px, 2.6vw, 40px);
+  padding: calc(15px + 2.5vh) clamp(18px, 2.6vw, 40px) 3vh;
   text-align: center;
   box-shadow: 6px 0 #03474e19;
 }
@@ -763,6 +775,7 @@ kbd:not(:first-child):not(:nth-child(2)) {
 }
 @media (max-height: 550px) and (orientation: landscape) {
   #viewer aside {
+    justify-content: center;
     width: clamp(185px, 30vw, 270px);
     padding: 16px 10px 5px;
     gap: 1vh;

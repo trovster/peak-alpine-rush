@@ -64,24 +64,25 @@
     <style>
       html, body { margin: 0; height: 100%; background: #FFF5E0; }
       #splash { position: fixed; inset: 0; z-index: 99; background: #FFF5E0 url("/assets/img/loading-landscape.webp") 67% center / cover no-repeat; transition: opacity 0.3s; }
-      /* Keep the ticket and progress bar clear of the skier in both orientations. */
-      .logo { position: absolute; left: 26%; top: 48%; translate: -50% -50%; width: min(43vw, 560px); background: #fff5e0; border-radius: 6%; aspect-ratio: 1885 / 640; }
-      .logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
-      .logo-bar { position: absolute; left: 6%; right: 6%; top: calc(100% + 18px); height: 8px; border-radius: 4px; background: #FFF5E0; outline: 2px solid #03474E; overflow: hidden; }
+      /* The home screen's badge at the same size, with the progress bar kept clear of the skier in both orientations. */
+      .logo { position: absolute; left: 26%; top: 48%; translate: -50% -50%; width: min(53vh, 41vw); aspect-ratio: 100 / 91; filter: drop-shadow(0 0.8vh 0.1vh #06384330); }
+      .logo svg, .logo img { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+      .logo-bar { position: absolute; left: 16%; right: 16%; top: calc(100% + 18px); height: 8px; border-radius: 4px; background: #FFF5E0; outline: 2px solid #03474E; overflow: hidden; }
       .logo-bar i { display: block; width: 0; height: 100%; background: linear-gradient(90deg, #FDBF04, #F86909, #EE371B); transition: width 6s cubic-bezier(0.1, 0.7, 0.2, 1); }
       @media (max-aspect-ratio: 9/10) {
         #splash { background-image: url("/assets/img/loading-portrait.webp"); background-position: center 35%; }
-        .logo { left: 50%; top: 14%; width: min(78vw,49vh); }
+        .logo { left: 50%; top: max(6.8vh, calc(48px + env(safe-area-inset-top))); translate: -50% 0; width: min(23vh, 58vw); }
+        .logo-bar { top: calc(100% + 12px); }
       }
       @media (min-aspect-ratio: 37/20) {
         #splash { background-position: center; background-size: contain; background-color: #03474e; }
-        .logo { left: calc(50% - 40vh); width: min(72vh,560px); }
+        .logo { left: calc(50% - 40vh); }
       }
     </style>
     <title>Peak Alpine Rush — A Skiing Game.</title>
   </head>
   <body>
-    <div id="splash" role="status" aria-label="Loading"><div class="logo"><img src="%BASE_URL%assets/ui/logo-ticket.webp" alt="Peak Alpine Rush" /><span class="logo-bar"><i id="splash-fill"></i></span></div></div>
+    <div id="splash" role="status" aria-label="Loading"><div class="logo"><svg viewBox="0 0 500 455" aria-hidden="true"><path fill="#fff5e0" stroke="#fff5e0" stroke-width="13" stroke-linejoin="round" d="M36 202A214 219 0 0 1 462 220Q478 235 461 249L461 264Q518 293 447 312A214 219 0 0 1 75 366Q-11 398 42 297L36 268Q-25 249 36 202" /></svg><img src="%BASE_URL%assets/ui/logo.webp" alt="Peak Alpine Rush" /><span class="logo-bar"><i id="splash-fill"></i></span></div></div>
     <script>requestAnimationFrame(function () { requestAnimationFrame(function () { document.getElementById('splash-fill').style.width = '88%' }) })</script>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>

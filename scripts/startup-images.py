@@ -1,5 +1,5 @@
 """Regenerates the iOS launch images (public/assets/startup/) and prints the <link> tags for index.html.
-Flat Vintage Cream with the ticket logo dead centre, matching #splash in index.html so launch -> loading is seamless.
+Flat Vintage Cream with the badge logo dead centre, matching #splash in index.html so launch -> loading is seamless.
 Needs Pillow: python3 scripts/startup-images.py"""
 from pathlib import Path
 from PIL import Image
@@ -13,14 +13,14 @@ DEVICES = [
     (375, 812, 3), (414, 896, 3), (414, 896, 2), (375, 667, 2), (414, 736, 3),
     (820, 1180, 2), (834, 1194, 2), (834, 1112, 2), (768, 1024, 2), (1024, 1366, 2),
 ]
-logo = Image.open(ROOT / 'public/assets/ui/logo-ticket.webp').convert('RGBA')
+logo = Image.open(ROOT / 'public/assets/ui/logo.webp').convert('RGBA')
 OUT.mkdir(parents=True, exist_ok=True)
 links = []
 for w, h, r in DEVICES:
     for orient, (cw, ch) in (('portrait', (w, h)), ('landscape', (h, w))):
         pw, ph = cw * r, ch * r
         img = Image.new('RGB', (pw, ph), BG)
-        lw = round(min(cw * 0.86, 560, ch * 1.47) * r)  # css: width: min(86vw, 560px, 147vh)
+        lw = round(min(cw * 0.58, 420, ch * 0.53) * r)
         lh = round(lw * logo.height / logo.width)
         lg = logo.resize((lw, lh), Image.LANCZOS)
         img.paste(lg, ((pw - lw) // 2, (ph - lh) // 2), lg)

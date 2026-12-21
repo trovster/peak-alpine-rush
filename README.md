@@ -37,7 +37,7 @@ Each run starts with a fixed sequence, then continues through seeded, increasing
 
 Dodge trees and lift pylons. Hop over rocks, snowmen and fences, or tuck under low banners. Ramps launch automatically. Line up with a rail to grind, or land on one from a jump. Jump off before the end to chain another trick.
 
-Score a point per metre and ten per star. Grinds earn five points per metre before the multiplier. A spin is worth 300 points and a flip is worth 400. Clean tricks and rail entries build a combo up to ×8. Lightning grants a three-second boost and a red shield absorbs one crash. The game saves the best score and distance on this browser.
+Score a point per metre and ten per star. Grinds earn five points per metre before the multiplier. A spin is worth 300 points and a flip is worth 400. Clean tricks and rail entries build a combo up to ×8. Lightning grants a three-second boost and a red shield absorbs one crash. The game saves the best score and distance on this browser. Tap **Best** on the home screen to share a picture of your top score, or **Share score** on the Wipeout screen to share that run. Browsers that can't share files download it instead.
 
 The course and rider physics run independently of the renderer. Tests check reachable lanes over 9 km, play 3 km on 90 seeded courses, and load the GLBs in Three.js.
 
@@ -59,4 +59,4 @@ The game loads the [skier and resort models](public/assets/models/) as GLBs. Run
 
 Palette: Gold `#FDBF04`, Orange `#F86909`, Vermilion `#EE371B`, Deep teal `#03474E`, Vintage Cream `#FFF5E0`.
 
-The "Peak" lettering in `brand/1.ticket.png` and `brand/2.badge.png` was replaced with the one from `brand/3.badge-trick.png` (the lettering mask is `brand/peak-lettering.png`). The loading screen and iOS launch images use the ticket (`assets/ui/logo-ticket.webp`); the title screen uses the badge.
+The "Peak" lettering in `brand/1.ticket.png` and `brand/2.badge.png` was replaced with the one from `brand/3.badge-trick.png` (the lettering mask is `brand/peak-lettering.png`). The loading screen, iOS launch images and title screen use the badge (`assets/ui/logo.webp`); the skier preview uses the ticket (`assets/ui/logo-ticket.webp`).

@@ -10,11 +10,11 @@ The resort props use flat-shaded, vertex-coloured meshes. Each repeated model is
 
 ## Retro Resort artwork
 
-The badges, palette and lettering come from `brand/`. The splash uses the ticket and the menu uses the circular badge. Regenerate the WebP logos and app icons with `python3 scripts/logo.py` and Pillow. Anton and Barlow are bundled locally through Fontsource. The fonts and Three.js have notices in `public/assets/licenses/`.
+The badges, palette and lettering come from `brand/`. The splash and the menu use the circular badge, and the skier preview uses the ticket. Regenerate the WebP logos and app icons with `python3 scripts/logo.py` and Pillow. Anton and Barlow are bundled locally through Fontsource. The fonts and Three.js have notices in `public/assets/licenses/`.
 
 
 ## Rendering the loading screens and social card
 
 Start `npm run dev` and open `/scripts/artwork.html` on the local Vite server. The renderer uses the Pine Valley home scene and positions the gondola above the chalet. It hides the playable skier and places the trick badge on the left. Click the image to save the 1200 × 630 JPEG.
 
-Use `/scripts/artwork.html?landscape` and `/scripts/artwork.html?portrait` to render the loading backgrounds with the skier in Glide. Save the three outputs in `public/assets/img/`. The ticket and progress bar are drawn separately in `index.html`.
+Use `/scripts/artwork.html?landscape` and `/scripts/artwork.html?portrait` to render the loading backgrounds with the skier in Glide. Save the three outputs in `public/assets/img/`. The badge and progress bar are drawn separately in `index.html`. The share card in `src/ui/Share.ts` draws the badge and a score over `loading-landscape.webp`.

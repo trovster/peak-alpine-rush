@@ -2,6 +2,7 @@ import { motions } from '../world/SkierPreview'
 import type { Game } from '../game/Game'
 import { loadBest } from '../game/Storage'
 import { tracks } from '../game/Tracks'
+import { badgeBack, shareScore } from './Share'
 
 const paths = {
   speaker: '<path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/>',
@@ -19,6 +20,7 @@ const paths = {
     '<path d="M9 6h6c4 0 5 1 6 6l1 5c.2 3-2.4 3.3-4 2l-3-3H9l-3 3c-1.6 1.3-4.2 1-4-2l1-5c1-5 2-6 6-6Z"/><path d="M6 11h4m-2-2v4m7-1h.1m2.9-2h.1"/>',
   trophy: '<path d="M7 4h10v5a5 5 0 1 1-10 0ZM7 6H3q0 7 6 7m8-7h4q0 7-6 7m-3 1v5m-4 1h8"/>',
   close: '<path d="m6 6 12 12M6 18 18 6"/>',
+  share: '<path d="M12 3v12M8 7l4-4 4 4M6 11v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-8"/>',
 }
 const icon = (name: keyof typeof paths) => `<svg aria-hidden="true" viewBox="0 0 24 24">${paths[name]}</svg>`
 const primary = (label: string, name: string, retry = false) =>
@@ -39,7 +41,7 @@ export class UI {
         <button class="badge" aria-label="Spin the Peak Alpine Rush badge">
           <svg viewBox="0 0 500 455" aria-hidden="true">
             <path fill="#fff5e0" stroke="#fff5e0" stroke-width="13" stroke-linejoin="round"
-            d="M36 202A214 219 0 0 1 462 220Q478 235 461 249L461 264Q518 293 447 312A214 219 0 0 1 75 366Q-11 398 42 297L36 268Q-25 249 36 202"/>
+            d="${badgeBack}"/>
           </svg>
           <img src="${base}assets/ui/logo.webp" alt="Peak Alpine Rush" draggable="false">
         </button>
@@ -77,7 +79,7 @@ export class UI {
         </div>
       </section>
       <div id="top">
-        <div class="best">${icon('trophy')}<span>Best</span><b>0</b></div>
+        <button class="best share" title="Share your top score">${icon('trophy')}<span>Best</span><b>0</b>${icon('share')}</button>
         <button class="round sound" aria-label="Mute sound"></button>
         <button class="round full" aria-label="Full screen">${icon('full')}</button>
         <button class="round pause" aria-label="Pause">${icon('pause')}</button>
@@ -115,7 +117,8 @@ export class UI {
             <small></small><h2>Wipeout!</h2>
             <strong></strong>
             <p class="record"></p><p class="stats"></p>
-            ${primary('Ride again', 'start', true)}${menu}
+            ${primary('Ride again', 'start', true)}
+            <button class="link share">${icon('share')}Share score</button>${menu}
           </div>
         </div>
       </section>`,
@@ -158,6 +161,13 @@ export class UI {
     on('.close,.menu', () => game.toTitle())
     on('.start', () => game.start())
     on('.sound', () => game.toggleSound())
+    on('.best', () => {
+      const { score, distance } = loadBest()
+      shareScore('Top score', score, `Furthest ${distance.toLocaleString()} m`)
+    })
+    on('#over .share', () =>
+      shareScore(tracks[game.track].name, game.sim.total, `${Math.floor(game.sim.z).toLocaleString()} m · ${game.tricks} tricks`),
+    )
     on('.pause', () => game.pause(true))
     on('.resume', () => game.pause(false))
     on('.full', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()))
@@ -239,12 +249,14 @@ export class UI {
       q('.track span').textContent = run.level
       q('.track i').className = 'level' + track
       q('.best b').textContent = this.best.toLocaleString()
+      q('.best').toggleAttribute('disabled', !this.best)
     } else if (state === 'paused') q('#paused small').textContent = run.name
     else if (showResult) {
       this.best = game.result!.best.score
       q('#over small').textContent = run.name
       q('#over strong').textContent = s.total.toLocaleString()
       q('.record').textContent = game.result!.record ? 'New best!' : 'Best ' + this.best.toLocaleString()
+      q('#over .share').toggleAttribute('disabled', !s.total)
       q('.stats').textContent = dist + ' m  ·  ' + game.tricks + ' tricks  ·  ' + Math.floor(s.grinded) + ' m grind'
     } else if (state === 'run') {
       q('.score small').textContent = run.name
