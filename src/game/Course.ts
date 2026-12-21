@@ -1,16 +1,29 @@
 import { PATTERNS, ROW, type Kind } from './Patterns'
+import { tracks } from './Tracks'
 import { speedAt } from './Run'
 import { LANE_WIDTH, type Lane } from './Skier'
 
-/** First row of the course, metres down the slope. */
-export const START = 60
+/** Metres to the first pickup. */
+export const START = 14
 /** Seconds between rows once the skier is fast: ROW metres is too close together from about 27 m/s up. */
 const ROW_TIME = 0.3
 /** How far ahead of the skier the course is built. */
 export const AHEAD = 220
-const HARD = new Set(['T', 'P'])
+const HARD = new Set(['T', 'P', 'R', 'F', 'S', '~'])
 /** metres a thing takes along the slope */
-const DEPTH: Record<Kind, number> = { T: 1.6, P: 1, R: 1.4, S: 1.2, F: 0.6, '~': 0.6, '^': 6, '|': ROW, '*': 0.6, B: 0.8, H: 0.8 }
+const DEPTH: Record<Kind, number> = {
+  T: 1.6,
+  P: 1,
+  R: 1.4,
+  S: 1.2,
+  F: 0.6,
+  '~': 0.6,
+  '^': 6,
+  '|': ROW,
+  '*': 0.6,
+  B: 0.8,
+  H: 0.8,
+}
 
 export interface Item {
   id: number
@@ -21,8 +34,6 @@ export interface Item {
   depth: number
   /** collected, shattered or otherwise used up */
   done: boolean
-  /** the renderer's handle on this item */
-  view?: unknown
 }
 
 export function mulberry32(seed: number) {
@@ -55,30 +66,37 @@ export class Course {
   private rng: () => number
   readonly seed: number
 
-  constructor(seed = 1) {
+  readonly track: number
+
+  constructor(seed = 1, track = 0) {
+    this.track = track
     this.seed = seed
     this.rng = mulberry32(seed)
+    for (const row of tracks[track].rows) {
+      this.add(row)
+      if (!this.reach.size) throw new Error('Unreachable opening row ' + row)
+    }
   }
 
-  /** Build the course up to AHEAD metres beyond `z`; `distance` sets how hard it gets. */
-  ensure(z: number, distance = z) {
-    while (this.nextZ < z + AHEAD) this.chunk(distance)
+  /** Build the course up to AHEAD metres beyond `z`, using row distance for frame-rate independent difficulty. */
+  ensure(z: number) {
+    while (this.nextZ < z + AHEAD) this.chunk(Math.max(0, this.nextZ - AHEAD))
   }
 
-  /** Forget what is well behind the skier. Returns the removed items so their views can be disposed. */
+  /** Forget what is well behind the skier. Items are ordered by distance. */
   prune(z: number) {
-    const gone = this.items.filter((i) => i.z < z - 30)
-    if (gone.length) this.items = this.items.filter((i) => i.z >= z - 30)
+    while (this.items.length && this.items[0].z < z - 30) this.items.shift()
     while (this.rows.length && this.rows[0] < z - 30) this.rows.shift()
-    return gone
   }
 
   private chunk(distance: number) {
-    const tier = Math.min(3, Math.floor(distance / 350))
-    for (let g = tier < 2 ? 3 : tier < 3 ? 2 : 1 + Math.floor(this.rng() * 2); g > 0; g--) this.add(this.gapRow())
+    const tier = Math.min(3, this.track + Math.floor(distance / 350))
+    for (let g = tier < 1 ? 2 : 1 + Math.floor(this.rng() * 2); g > 0; g--) this.add(this.gapRow())
     const order = PATTERNS.map((_, i) => i)
       .filter((i) => PATTERNS[i].tier <= tier && !this.recent.includes(i))
-      .sort((a, b) => this.rng() * (1 + PATTERNS[b].tier) - this.rng() * (1 + PATTERNS[a].tier))
+      .map((i) => ({ i, weight: this.rng() ** (1 / (1 + PATTERNS[i].tier)) }))
+      .sort((a, b) => b.weight - a.weight)
+      .map(({ i }) => i)
     for (const i of order) {
       const rows = this.rng() < 0.5 ? PATTERNS[i].rows : PATTERNS[i].rows.map((r) => [...r].reverse().join(''))
       let reach = this.reach
@@ -103,13 +121,21 @@ export class Course {
     const z = this.nextZ
     this.rows.push(z)
     // rows get further apart as the skier speeds up, so there is always time for a lane change
-    const gap = Math.max(ROW, speedAt(z) * ROW_TIME)
+    const gap = Math.max(ROW, speedAt(z, tracks[this.track].speed) * ROW_TIME)
     this.nextZ += gap
     for (let l = 0; l < 3; l++) {
       if (row[l] === '.') continue
       const kind = row[l] as Kind
       const lane = (l - 1) as Lane
-      this.items.push({ id: this.nextId++, kind, lane, x: lane * LANE_WIDTH, z, depth: kind === '|' ? gap : DEPTH[kind], done: false })
+      this.items.push({
+        id: this.nextId++,
+        kind,
+        lane,
+        x: lane * LANE_WIDTH,
+        z,
+        depth: kind === '|' ? gap : DEPTH[kind],
+        done: false,
+      })
     }
   }
 }

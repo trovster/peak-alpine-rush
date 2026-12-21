@@ -19,12 +19,12 @@
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Peak Alpine Rush: One mountain. Endless runs. Unlimited tricks. The Peak Alpine Rush badge with a skier launching off a jump over a mountain and a sunset." />
+    <meta property="og:image:alt" content="Peak Alpine Rush trick badge beside a snowy chalet, fir trees and gondolas in the mountains." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Peak Alpine Rush — A Skiing Game." />
     <meta name="twitter:description" content="One mountain. Endless runs. Unlimited tricks." />
     <meta name="twitter:image" content="__SITE_URL__assets/img/og-image.jpg" />
-    <meta name="twitter:image:alt" content="Peak Alpine Rush: One mountain. Endless runs. Unlimited tricks. The Peak Alpine Rush badge with a skier launching off a jump over a mountain and a sunset." />
+    <meta name="twitter:image:alt" content="Peak Alpine Rush trick badge beside a snowy chalet, fir trees and gondolas in the mountains." />
     <link rel="canonical" href="__SITE_URL__" />
     <link rel="icon" type="image/png" sizes="32x32" href="%BASE_URL%assets/ui/favicon-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="%BASE_URL%assets/ui/apple-touch-icon.png" />
@@ -63,13 +63,20 @@
     <link rel="manifest" href="%BASE_URL%site.webmanifest" />
     <style>
       html, body { margin: 0; height: 100%; background: #FFF5E0; }
-      #splash { position: fixed; inset: 0; z-index: 99; background: #FFF5E0; transition: opacity 0.3s; }
-      /* the ticket (assets/ui/logo-ticket.webp), dead centre: continues straight on from the iOS launch image (scripts/startup-images.py) */
-      .logo { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(86vw, 560px, 147vh); aspect-ratio: 1885 / 640; }
-      .logo img { display: block; width: 100%; height: 100%; animation: splash-pulse 1.2s ease-in-out infinite alternate; }
-      .logo-bar { position: absolute; left: 6%; right: 6%; top: calc(100% + 18px); height: 8px; border-radius: 4px; background: #03474E22; overflow: hidden; }
+      #splash { position: fixed; inset: 0; z-index: 99; background: #FFF5E0 url("/assets/img/loading-landscape.webp") 67% center / cover no-repeat; transition: opacity 0.3s; }
+      /* Keep the ticket and progress bar clear of the skier in both orientations. */
+      .logo { position: absolute; left: 26%; top: 48%; translate: -50% -50%; width: min(43vw, 560px); background: #fff5e0; border-radius: 6%; aspect-ratio: 1885 / 640; }
+      .logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+      .logo-bar { position: absolute; left: 6%; right: 6%; top: calc(100% + 18px); height: 8px; border-radius: 4px; background: #FFF5E0; outline: 2px solid #03474E; overflow: hidden; }
       .logo-bar i { display: block; width: 0; height: 100%; background: linear-gradient(90deg, #FDBF04, #F86909, #EE371B); transition: width 6s cubic-bezier(0.1, 0.7, 0.2, 1); }
-      @keyframes splash-pulse { to { transform: scale(1.02); } }
+      @media (max-aspect-ratio: 9/10) {
+        #splash { background-image: url("/assets/img/loading-portrait.webp"); background-position: center 35%; }
+        .logo { left: 50%; top: 14%; width: min(78vw,49vh); }
+      }
+      @media (min-aspect-ratio: 37/20) {
+        #splash { background-position: center; background-size: contain; background-color: #03474e; }
+        .logo { left: calc(50% - 40vh); width: min(72vh,560px); }
+      }
     </style>
     <title>Peak Alpine Rush — A Skiing Game.</title>
   </head>

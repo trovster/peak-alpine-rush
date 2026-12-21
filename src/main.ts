@@ -1,32 +1,40 @@
+import '@fontsource/anton/latin-400.css'
+import '@fontsource/barlow/latin-700.css'
+import '@fontsource/barlow/latin-900.css'
 import './style.css'
+import { tracks } from './game/Tracks'
 import { Game } from './game/Game'
 import { Input } from './game/Input'
 import { UI } from './ui/UI'
+import { loadModels } from './world/Props'
 
-const canvas = document.createElement('canvas')
-canvas.id = 'game'
-document.querySelector('#app')!.append(canvas)
+async function boot() {
+  const canvas = document.createElement('canvas')
+  canvas.id = 'game'
+  canvas.setAttribute('aria-label', 'Peak Alpine Rush ski slope')
+  document.querySelector('#app')!.append(canvas)
+  const params = new URLSearchParams(location.search)
+  const game = new Game(canvas, new Input(canvas), await loadModels(), Number(params.get('seed')) || 0)
+  new UI(game)
+  game.select(Math.max(0, Math.min(tracks.length - 1, Math.trunc(Number(params.get('track')) || 1) - 1)))
+  if (import.meta.env.DEV) Object.assign(window, { game })
+  const splash = document.getElementById('splash')!
+  await document.fonts.ready
+  requestAnimationFrame(() => {
+    document.getElementById('splash-fill')!.style.width = '100%'
+    splash.style.opacity = '0'
+    splash.style.pointerEvents = 'none'
+    setTimeout(() => splash.remove(), 350)
+    if (params.has('auto')) game.start()
+  })
+}
 
-const params = new URLSearchParams(location.search)
-const game = new Game(canvas, new Input(canvas), Number(params.get('seed')) || 0)
-new UI(game)
+boot().catch((error) => {
+  console.error(error)
+  const splash = document.getElementById('splash')!
+  splash.innerHTML =
+    '<div><h2>Unable to load the resort</h2><p>Check your connection and enable WebGL 2.</p><button class="primary">Try again</button></div>'
+  splash.querySelector('button')!.onclick = () => location.reload()
+})
 
-// Loading screen (inline in index.html): its bar creeps along while loading; fill it and fade out once the first frames are up.
-const splash = document.getElementById('splash')
-const fill = document.getElementById('splash-fill')
-requestAnimationFrame(() => requestAnimationFrame(() => {
-  if (fill) Object.assign(fill.style, { transition: 'width 0.2s ease-out', width: '100%' })
-  setTimeout(() => {
-    splash?.style.setProperty('opacity', '0')
-    setTimeout(() => splash?.remove(), 350)
-  }, 250)
-}))
-
-// Dev shortcuts: ?auto skips the title screen; ?seed=42 repeats a course.
-if (params.has('auto')) (game.start(), game.snapCamera())
-
-// Dev only: lets test scripts inspect and steer the game.
-if (import.meta.env.DEV) Object.assign(window, { game })
-
-// Offline: sw.js (emitted by the build) precaches the whole game. Needs https or localhost.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js')

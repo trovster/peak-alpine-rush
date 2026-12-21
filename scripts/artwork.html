@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="UTF-8" />
+  <title>Peak Alpine Rush artwork</title>
+  <style>
+    body {
+      margin: 0;
+      background: #03474e;
+    }
+    canvas {
+      width: 100%;
+      display: block;
+    }
+  </style>
+  <a title="Download render"><canvas></canvas></a>
+  <script type="module">
+    import { Resort } from '../src/world/Resort.ts'
+    import { loadModels } from '../src/world/Props.ts'
+    import { Sim } from '../src/game/Sim.ts'
+
+    // Render the same deterministic 3D scene as the menu. Click the result to download.
+    const variant = location.search.slice(1)
+    const card = !variant
+    const [width, height] = card ? [1200, 630] : variant === 'portrait' ? [720, 1480] : [1440, 850]
+    const link = document.querySelector('a')
+    const canvas = document.querySelector('canvas')
+    canvas.width = width
+    canvas.height = height
+    const ctx = canvas.getContext('2d')
+    const logo = new Image()
+    logo.src = '/assets/ui/logo-trick.webp'
+    const world = new Resort(document.createElement('canvas'), await loadModels())
+    await logo.decode()
+    world.renderer.setPixelRatio(card ? 2 : 1)
+    world.renderer.setSize(width, height, false)
+    world.camera.aspect = width / height
+    world.draw(new Sim(), 0, true, 0, card)
+    ctx.drawImage(world.renderer.domElement, 0, 0, width, height)
+
+    if (card) {
+      // The interior of the brand artwork is transparent. Back the die-cut shape in vintage cream.
+      ctx.translate(65, 106)
+      ctx.scale(0.73, 0.73)
+      ctx.translate(-212, -30)
+      const sticker = new Path2D(
+        'M325 214L382 154L399 159L458 109L522 151L557 145Q576 81 645 53Q720 23 778 74Q802 58 825 79Q844 95 830 125L882 181L932 156Q959 148 954 190Q975 184 978 204Q977 232 940 239L830 256Q843 266 842 284Q895 301 880 348Q953 356 958 408Q961 451 909 471L884 549Q879 577 854 576L351 594Q337 592 326 579Q235 576 223 541Q222 506 254 483Q239 454 294 395Q211 372 241 299L304 221Z',
+      )
+      ctx.fillStyle = ctx.strokeStyle = '#fff5e0'
+      ctx.lineJoin = 'round'
+      ctx.lineWidth = 16
+      ctx.shadowColor = '#10384a55'
+      ctx.shadowBlur = 10
+      ctx.shadowOffsetY = 8
+      ctx.fill(sticker)
+      ctx.shadowColor = 'transparent'
+      ctx.stroke(sticker)
+      ctx.drawImage(logo, 212, 30, 775, 570)
+    }
+    link.download = card ? 'og-image.jpg' : 'loading-' + variant + '.webp'
+    link.href = canvas.toDataURL(card ? 'image/jpeg' : 'image/webp', card ? 0.94 : 0.83)
+  </script>
+</html>

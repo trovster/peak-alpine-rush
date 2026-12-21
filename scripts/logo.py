@@ -1,4 +1,4 @@
-"""Builds the logos, icons and social card from brand/*.png (the source art; keep it committed).
+"""Builds the logos and icons from brand/*.png (the source art; keep it committed).
 brand/peak-lettering.png is the "Peak" lettering from 3.badge-trick.png, which 1.ticket.png and 2.badge.png were retyped with.
 Needs Pillow: python3 scripts/logo.py"""
 from pathlib import Path
@@ -41,8 +41,3 @@ def on_cream(im, size, pad=0.1):
 
 for name, size in (('favicon-32', 32), ('apple-touch-icon', 180), ('icon-192', 192), ('icon-512', 512)):
     on_cream(logo, size, 0.04 if size == 32 else 0.1).save(OUT / f'ui/{name}.png', optimize=True)
-
-card = Image.new('RGB', (1200, 630), CREAM)
-t = trick.resize((round(trick.width * 570 / trick.height), 570), Image.LANCZOS)  # 30 px of cream above and below
-card.paste(t, ((1200 - t.width) // 2, 30), t)
-card.save(OUT / 'img/og-image.jpg', quality=88)

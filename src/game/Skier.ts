@@ -15,6 +15,8 @@ export const HOP = 9
 export const RAIL_HOP = 8
 export const RAMP_LAUNCH = 13
 export const RAIL_Y = 0.5
+// Critically damped lateral motion reaches 91% of a lane in 150 ms.
+const CARVE_RATE = 27
 const TURN = Math.PI * 2
 /** A flip or spin takes 0.4 s, and is only started if there is time to finish it before landing. */
 const FLIP_TIME = 0.4
@@ -31,6 +33,7 @@ export class Skier {
   lane: Lane = 0
   /** metres across the slope, eased towards the lane centre */
   x = 0
+  private lateralSpeed = 0
   y = 0
   vy = 0
   state: SkierState = 'ground'
@@ -47,9 +50,9 @@ export class Skier {
     return this.tuckT > 0 && this.state === 'ground'
   }
 
-  /** -1..1: how far the skier still has to travel, to lean into the turn */
+  /** Lean builds with lateral speed and fades as the skis straighten. */
   get lean() {
-    return (this.lane * LANE_WIDTH - this.x) / LANE_WIDTH
+    return Math.max(-1, Math.min(1, (this.lateralSpeed * Math.E) / (LANE_WIDTH * CARVE_RATE)))
   }
 
   /** Seconds until the skier is back on the snow (flat ground assumed). */
@@ -102,7 +105,13 @@ export class Skier {
 
   /** `groundY` is the snow (or ramp) height under the skier; `onRail` that a rail is underfoot. */
   update(dt: number, groundY = 0, onRail = false): Landing | undefined {
-    this.x += (this.lane * LANE_WIDTH - this.x) * (1 - Math.exp(-dt / 0.05)) // ~95% of a lane change in 150 ms
+    // Analytic spring step preserves velocity when the player reverses or queues a turn.
+    const target = this.lane * LANE_WIDTH
+    const error = this.x - target
+    const change = (this.lateralSpeed + CARVE_RATE * error) * dt
+    const decay = Math.exp(-CARVE_RATE * dt)
+    this.x = target + (error + change) * decay
+    this.lateralSpeed = (this.lateralSpeed - CARVE_RATE * change) * decay
     this.tuckT = Math.max(0, this.tuckT - dt)
     if (this.state === 'crash') return
     if (this.state === 'air') {

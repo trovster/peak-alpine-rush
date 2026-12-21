@@ -1,3 +1,4 @@
+import { tracks } from './Tracks'
 import { Course, type Item } from './Course'
 import { Run, Score, TRICK_POINTS } from './Run'
 import { RAIL_Y, RAMP_LAUNCH, Skier, type Quality, type Trick } from './Skier'
@@ -42,8 +43,11 @@ export class Sim {
   grinded = 0
   events: Ev[] = []
 
-  constructor(seed = 1) {
-    this.course = new Course(seed)
+  private railCredit = 0
+
+  constructor(seed = 1, track = 0) {
+    this.run.offset = tracks[track].speed
+    this.course = new Course(seed, track)
     this.course.ensure(0)
   }
 
@@ -77,7 +81,8 @@ export class Sim {
     const z0 = this.z
     this.run.distance += this.speed * dt
     const z1 = this.z
-    this.course.ensure(z1, z1)
+    this.course.ensure(z1)
+    this.course.prune(z1)
     this.boostT = Math.max(0, this.boostT - dt)
     this.invuln = Math.max(0, this.invuln - dt)
     this.slow += (1 - this.slow) * (1 - Math.exp(-dt / 0.8))
@@ -87,12 +92,18 @@ export class Sim {
     const was = s.state
     const land = s.update(dt, this.rampY(z1), this.railUnder(z1))
     if (land) this.landed(land)
+    if (was !== 'grind' && s.state === 'grind') {
+      if (was === 'ground') this.score.bump()
+      this.events.push({ t: 'grind' })
+    }
     if (s.state === 'grind') {
       this.grinded += z1 - z0
       this.score.keep()
-      this.score.add((z1 - z0) * GRIND_POINTS)
+      this.railCredit += (z1 - z0) * GRIND_POINTS * this.score.multiplier
+      const points = Math.floor(this.railCredit)
+      this.score.points += points
+      this.railCredit -= points
     }
-    if (was !== 'grind' && s.state === 'grind') this.events.push({ t: 'grind' })
     if (!this.over) this.collide(z0, z1)
     if (!this.over && s.state === 'ground' && this.lipCrossed(z0, z1)) {
       s.launch(RAMP_LAUNCH)
@@ -130,7 +141,9 @@ export class Sim {
 
   private near(z0: number, z1: number, pad = 0.4) {
     const x = this.skier.x
-    return this.course.items.filter((i) => !i.done && i.z + i.depth / 2 >= z0 - pad && i.z - i.depth / 2 <= z1 + pad && Math.abs(i.x - x) < 1.1)
+    return this.course.items.filter(
+      (i) => !i.done && i.z + i.depth / 2 >= z0 - pad && i.z - i.depth / 2 <= z1 + pad && Math.abs(i.x - x) < 1.1,
+    )
   }
 
   private railUnder(z: number) {
@@ -152,7 +165,9 @@ export class Sim {
   /** The skier has just run off the end of a ramp. */
   private lipCrossed(z0: number, z1: number) {
     const x = this.skier.x
-    return this.course.items.some((i) => i.kind === '^' && Math.abs(i.x - x) < 1 && i.z + i.depth / 2 > z0 && i.z + i.depth / 2 <= z1)
+    return this.course.items.some(
+      (i) => i.kind === '^' && Math.abs(i.x - x) < 1 && i.z + i.depth / 2 > z0 && i.z + i.depth / 2 <= z1,
+    )
   }
 
   private collide(z0: number, z1: number) {

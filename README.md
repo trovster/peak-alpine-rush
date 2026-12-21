@@ -4,19 +4,42 @@
 
 **One mountain. Endless runs. Unlimited tricks.**
 
-A Babylon.js, low-poly, Temple Run-style skiing game: three lanes, obstacles to dodge, rails to grind and jumps to backflip. Run `npm ci` and `npm run dev` with Node 24 (`.nvmrc`). `npm test` checks gameplay logic; `npm run build` runs TypeScript and produces `dist/`.
+A three-lane downhill freestyle game built with Three.js and TypeScript. Play with a keyboard or touch in a browser with WebGL 2. The production build caches the models and fonts for offline play after the first visit.
+
+## Run locally
+
+Use Node 24 (`.nvmrc`) and run `npm ci`, then `npm run dev`. Run `npm test` for the model and gameplay tests. Run `npm run build` to type-check and bundle into `dist/`, then `npm run preview` to try the production build.
+
+## Skier preview
+
+Choose **Skier preview** on the home screen to try the nine animations. Drag to rotate, scroll or pinch to zoom, and use the left and right arrows to switch motions. **Rear**, **Orbit**, **Wire** and **Rig** change the view. Esc returns to the menu. Click the Peak badge to spin it.
+
+## Choose a run
+
+| Run | Difficulty | Opening line |
+| --- | --- | --- |
+| Pine Valley | Easy | Stay in the middle for a jump and a long rail. |
+| Sunset Ridge | Medium | Grind through the centre and take the ramp. Move right for the stars. |
+| Glacier Peak | Hard | Move right for the first ramp, then return to the centre rail. |
+
+Each run starts with a fixed sequence, then continues through seeded, increasingly dense sections. Use `?track=2&seed=42` for a repeatable Sunset Ridge course, or add `&auto` to skip the menu.
 
 ## How to play
 
-Ski down the mountain in one of three lanes. Swipe left or right (or ←/→, A/D) to change lane; tapping the left or right half of the screen does the same. Swipe up (↑, W, Space) to hop, and swipe down (↓, S) to tuck under banners. P or Esc pauses. Sound is on by default: switch it off with the speaker button.
+| Action | Keyboard | Touch |
+| --- | --- | --- |
+| Change lane | ← / → or A / D | Swipe left or right, or tap either half |
+| Jump | ↑, Space or W | Swipe up |
+| Backflip | Jump again in the air | Swipe up in the air |
+| Tuck / frontflip | ↓ or S on the snow / in the air | Swipe down on the snow / in the air |
+| Spin 360° | Change lanes in the air | Swipe sideways in the air |
+| Pause / resume | P or Esc | Pause / Resume buttons |
 
-- **Dodge** trees and lift pylons: they end the run. **Hop** rocks, snowmen and fences. **Tuck** under banners.
-- **Ramps** launch you. In the air, ↑ is a backflip, ↓ a frontflip and a lane change is a 360 spin. Land upright for points and a bigger multiplier (up to ×8); land badly and you stumble and lose your combo.
-- **Rails**: ride onto one to grind it for points, and hop off the end for a trick.
-- **Pickups:** coins, a boost (speed for three seconds) and a shield (survives one hit).
-- The run gets faster, and the course harder, the further you go. The sky moves from morning through the brand stripes to dusk.
+Dodge trees and lift pylons. Hop over rocks, snowmen and fences, or tuck under low banners. Ramps launch automatically. Line up with a rail to grind, or land on one from a jump. Jump off before the end to chain another trick.
 
-The course is built from hand-written patterns (`src/game/Patterns.ts`) and a seeded random number generator: `?seed=42` repeats a course, `?auto` skips the title screen. A test plays 3 km of 30 courses with a simple bot to check that every course can be survived.
+Score a point per metre and ten per star. Grinds earn five points per metre before the multiplier. A spin is worth 300 points and a flip is worth 400. Clean tricks and rail entries build a combo up to ×8. Lightning grants a three-second boost and a red shield absorbs one crash. The game saves the best score and distance on this browser.
+
+The course and rider physics run independently of the renderer. Tests check reachable lanes over 9 km, play 3 km on 90 seeded courses, and load the GLBs in Three.js.
 
 ## GitHub Pages and a custom domain
 
@@ -30,7 +53,9 @@ VITE_SITE_URL=https://example.com/par/ npm run build -- --base=/par/
 
 ## Assets
 
-`brand/` holds the source logo art. `scripts/logo.py` (needs Pillow) turns it into `public/assets/ui/` (logo, icons) and the social card. `scripts/startup-images.py` generates the iOS launch images into `public/assets/startup/`, which is not committed; CI runs it before the build, and locally use `pip install pillow && npm run startup`.
+The game loads the [skier and resort models](public/assets/models/) as GLBs. Run `npm run models` with the supplied `kit/` available to rebuild them. See [artwork notes](docs/artwork.md) for model conventions and animation details.
+
+`brand/` holds the source logo art. `scripts/logo.py` (needs Pillow) exports the logos and icons to `public/assets/ui/`. The [artwork renderer](scripts/artwork.html) uses the same 3D scene as the home screen for the social card and loading backgrounds. `scripts/startup-images.py` generates the iOS launch images into `public/assets/startup/`, which is not committed; CI runs it before the build, and locally use `pip install pillow && npm run startup`.
 
 Palette: Gold `#FDBF04`, Orange `#F86909`, Vermilion `#EE371B`, Deep teal `#03474E`, Vintage Cream `#FFF5E0`.
 

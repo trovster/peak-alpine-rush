@@ -3,16 +3,17 @@ export const MAX_SPEED = 34
 /** m/s gained per metre skied: the cap is reached after 2 km */
 const RAMP = 0.01
 
-export function speedAt(distance: number) {
-  return Math.min(MAX_SPEED, BASE_SPEED + distance * RAMP)
+export function speedAt(distance: number, offset = 0) {
+  return Math.min(MAX_SPEED, BASE_SPEED + offset + distance * RAMP)
 }
 
 /** Distance skied and the speed that follows from it. */
 export class Run {
   distance = 0
+  offset = 0
 
   get speed() {
-    return speedAt(this.distance)
+    return speedAt(this.distance, this.offset)
   }
 
   update(dt: number) {
