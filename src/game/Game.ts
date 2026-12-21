@@ -1,6 +1,7 @@
 import {
-  Color3, DynamicTexture, Engine, InstancedMesh, MeshBuilder, ParticleSystem, Scene, StandardMaterial, Texture, UniversalCamera, Vector3,
+  Camera, Color3, DynamicTexture, Engine, InstancedMesh, MeshBuilder, ParticleSystem, Scene, StandardMaterial, Texture, UniversalCamera, Vector3,
 } from '@babylonjs/core'
+import { ROW } from './Patterns'
 import { LANE_WIDTH } from './Skier'
 import { Sim, type Ev } from './Sim'
 import { SkierModel } from './SkierModel'
@@ -69,6 +70,7 @@ export class Game {
   private blend = 0
   private seed: number
   private lastSpeed = 0
+  private portrait = false
 
   constructor(canvas: HTMLCanvasElement, input: Input, seed = 0) {
     this.seed = seed
@@ -80,6 +82,7 @@ export class Game {
 
     this.cam = new UniversalCamera('cam', new Vector3(0, 3, -7), scene)
     this.cam.minZ = 0.5
+    this.fit()
     this.cam.maxZ = 420
     this.sky = new Sky(scene)
     this.props = makeProps(scene)
@@ -158,6 +161,9 @@ export class Game {
   private fit() {
     this.engine.setHardwareScalingLevel(1 / Math.min(devicePixelRatio || 1, 2))
     this.engine.resize()
+    // narrow screens keep all three lanes in view by fixing the horizontal field of view instead
+    this.portrait = innerHeight > innerWidth
+    if (this.cam) this.cam.fovMode = this.portrait ? Camera.FOVMODE_HORIZONTAL_FIXED : Camera.FOVMODE_VERTICAL_FIXED
   }
 
   private frame(dt: number) {
@@ -242,7 +248,11 @@ export class Game {
   private syncItems() {
     const { course } = this.sim
     for (const i of course.items) {
-      if (!i.view) i.view = this.props.spawn(i.kind, i.x, i.z)
+      if (!i.view) {
+        const v = this.props.spawn(i.kind, i.x, i.z)
+        if (i.kind === '|') v.scaling.z = i.depth / ROW // rails are as long as the rows are far apart
+        i.view = v
+      }
       ;(i.view as InstancedMesh).setEnabled(!i.done)
     }
     for (const i of course.prune(this.sim.z)) (i.view as InstancedMesh | undefined)?.dispose()
@@ -262,12 +272,15 @@ export class Game {
     const z = sim.z
     // title: a three-quarter view from the front; run: behind and above
     const from = new Vector3(2.6, 1.4, z + 7.5)
-    const aim = new Vector3(-0.1, 1.5, z)
-    const chase = new Vector3(s.x * 0.55, 3.3 + s.y * 0.35, z - 6.8)
-    const look = new Vector3(s.x * 0.75, 1.2 + s.y * 0.45, z + 9)
+    // landscape: the skier stands to the right, with the title text on the left
+    const aim = new Vector3(this.portrait ? -0.1 : 2.3, 1.5, z)
+    // portrait screens are tall, so sit higher and look more steeply down the slope
+    const chase = new Vector3(s.x * 0.55, (this.portrait ? 4.2 : 3.3) + s.y * 0.35, z - (this.portrait ? 7.6 : 6.8))
+    const look = new Vector3(s.x * 0.75, (this.portrait ? 0.8 : 1.2) + s.y * 0.45, z + (this.portrait ? 7 : 9))
     cam.position = Vector3.Lerp(from, chase, e)
     cam.setTarget(Vector3.Lerp(aim, look, e))
-    cam.fov = lerp(0.8, 0.95 + (this.lastSpeed / 34) * 0.12, e)
+    const boost = (this.lastSpeed / 34) * 0.12
+    cam.fov = this.portrait ? lerp(0.5, 0.88 + boost, e) : lerp(0.8, 0.95 + boost, e)
   }
 
   private effects() {
@@ -363,7 +376,11 @@ export class Game {
   }
 
   private recycleScenery(z: number) {
-    for (const t of this.scenery) if (t.position.z < z - 20) this.place(t, t.position.z + SPAN)
+    for (const t of this.scenery) {
+      if (t.position.z < z - 20) this.place(t, t.position.z + SPAN)
+      // the title camera is close to the skier: keep the trees nearby out of its way
+      t.setEnabled(this.state !== 'title' || Math.abs(t.position.z - z) > 24)
+    }
     // pickups turn and bob
     for (const i of this.sim.course.items) {
       if (i.kind !== '*' && i.kind !== 'B' && i.kind !== 'H') continue

@@ -56,14 +56,13 @@ test('speed ramps up with distance and is capped', () => {
 test('the course is always passable by lane changes alone, from any seed and difficulty', () => {
   for (let seed = 1; seed <= 60; seed++) {
     const c = new Course(seed)
-    // builds from the very start up to ~9 km, through every difficulty tier
+    // builds from the very start up to ~9 km, through every difficulty tier (rows are kept: nothing is pruned)
     for (let z = 0; z < 9000; z += 100) c.ensure(z, z)
-    const rows = new Map()
-    for (const i of c.items) (rows.get(Math.round((i.z - START) / ROW)) ?? rows.set(Math.round((i.z - START) / ROW), []).get(Math.round((i.z - START) / ROW))).push(i)
+    const byZ = new Map(c.rows.map((z) => [z, []]))
+    for (const i of c.items) byZ.get(i.z).push(i)
     let reach = new Set([0, 1, 2])
-    const last = Math.max(...rows.keys())
-    for (let r = 0; r <= last; r++) {
-      const blocked = new Set((rows.get(r) ?? []).filter((i) => i.kind === 'T' || i.kind === 'P').map((i) => i.lane + 1))
+    for (const [r, z] of c.rows.entries()) {
+      const blocked = new Set(byZ.get(z).filter((i) => i.kind === 'T' || i.kind === 'P').map((i) => i.lane + 1))
       const next = new Set()
       for (let l = 0; l < 3; l++) if (!blocked.has(l) && [l - 1, l, l + 1].some((x) => reach.has(x))) next.add(l)
       assert(next.size, `seed ${seed} row ${r}: no free lane`)
@@ -211,4 +210,52 @@ test('the multiplier is capped and falls when the combo runs out', () => {
   assert.equal(sc.multiplier, MAX_MULTIPLIER)
   for (let t = 0; t < 5; t += DT) sc.update(DT)
   assert.equal(sc.multiplier, 1)
+})
+
+/** A simple player: plans lanes a few rows ahead, hops rocks, tucks banners. If it can survive, a person can. */
+function botPlay(seed, metres) {
+  const s = new Sim(seed)
+  let t = 0
+  while (!s.over && s.z < metres && t < 600) {
+    t += DT
+    const sk = s.skier
+    const items = s.course.items.filter((i) => !i.done && i.z + i.depth / 2 > s.z)
+    if (sk.state !== 'crash') {
+      // a lane change takes ~0.15 s: rows nearer than that are already committed
+      const rows = s.course.rows.filter((z) => z >= s.z + s.speed * 0.18).slice(0, 8)
+      const committed = (l) => items.some((i) => 'TPRSF'.includes(i.kind) && i.lane === l - 1 && i.z - i.depth / 2 < s.z + s.speed * 0.18)
+      const blocked = (z, l, kinds) => items.some((i) => kinds.includes(i.kind) && i.lane === l - 1 && i.z === z)
+      // good[l]: standing in lane l at the next row, a free lane can be kept to the end of the window
+      const plan = (kinds) => {
+        let good = [true, true, true]
+        for (let r = rows.length - 1; r >= 0; r--) good = [0, 1, 2].map((l) => !blocked(rows[r], l, kinds) && [l - 1, l, l + 1].some((n) => good[n]))
+        return good
+      }
+      // prefer lanes with nothing to hop either; settle for hopping when there is no other way
+      const good = plan('TPRSF^').some(Boolean) ? plan('TPRSF^') : plan('TP')
+      const here = sk.lane + 1
+      if (!good[here]) {
+        const to = [1, 0, 2].filter((l) => good[l]).sort((a, b) => Math.abs(a - here) - Math.abs(b - here))[0]
+        if (to !== undefined && to !== here && !blocked(rows[0], here + Math.sign(to - here), 'TPRSF') && !committed(here + Math.sign(to - here))) s.act(to < here ? 'left' : 'right')
+      }
+      const next = items.filter((i) => i.lane === sk.lane && 'RSF~'.includes(i.kind)).sort((a, b) => a.z - b.z)[0]
+      if (next) {
+        const tt = (next.z - s.z) / s.speed
+        if (next.kind === '~' && tt < 0.45) s.act('tuck')
+        else if (next.kind !== '~' && tt < 0.4 && sk.state === 'ground') s.act('jump')
+      }
+    }
+    if (process.env.TRACE && seed === Number(process.env.TRACE) && s.z > Number(process.env.FROM)) console.log(s.z.toFixed(1), sk.state, 'lane', sk.lane, 'x', sk.x.toFixed(2), 'y', sk.y.toFixed(2), 'spd', s.speed.toFixed(1))
+    s.update(DT)
+  }
+  return s
+}
+
+test('a simple bot survives 3 km of every course it plays', () => {
+  const dead = []
+  for (let seed = 1; seed <= 30; seed++) {
+    const s = botPlay(seed, 3000)
+    if (s.over) dead.push(`seed ${seed} died at ${Math.round(s.z)} m, lane ${s.skier.lane} ${s.skier.state}: ${s.course.items.filter((i) => i.z > s.z - 30 && i.z < s.z + 20).sort((a, b) => a.z - b.z).map((i) => i.kind + i.lane + '@' + Math.round(i.z)).join(' ')}`)
+  }
+  assert.deepEqual(dead, [])
 })

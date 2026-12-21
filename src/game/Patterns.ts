@@ -1,4 +1,4 @@
-/** Metres between rows of the course. At top speed (34 m/s) that is 0.24 s: enough for one lane change per row. */
+/** Least metres between rows of the course (the rows move further apart at speed: see Course). */
 export const ROW = 8
 
 /**

@@ -6,7 +6,17 @@
 
 A Babylon.js, low-poly, Temple Run-style skiing game: three lanes, obstacles to dodge, rails to grind and jumps to backflip. Run `npm ci` and `npm run dev` with Node 24 (`.nvmrc`). `npm test` checks gameplay logic; `npm run build` runs TypeScript and produces `dist/`.
 
-Swipe, or use ←/→ (A/D), to change lane. Tap the left or right half of the screen to do the same. P or Esc pauses.
+## How to play
+
+Ski down the mountain in one of three lanes. Swipe left or right (or ←/→, A/D) to change lane; tapping the left or right half of the screen does the same. Swipe up (↑, W, Space) to hop, and swipe down (↓, S) to tuck under banners. P or Esc pauses. Sound is on by default: switch it off with the speaker button.
+
+- **Dodge** trees and lift pylons: they end the run. **Hop** rocks, snowmen and fences. **Tuck** under banners.
+- **Ramps** launch you. In the air, ↑ is a backflip, ↓ a frontflip and a lane change is a 360 spin. Land upright for points and a bigger multiplier (up to ×8); land badly and you stumble and lose your combo.
+- **Rails**: ride onto one to grind it for points, and hop off the end for a trick.
+- **Pickups:** coins, a boost (speed for three seconds) and a shield (survives one hit).
+- The run gets faster, and the course harder, the further you go. The sky moves from morning through the brand stripes to dusk.
+
+The course is built from hand-written patterns (`src/game/Patterns.ts`) and a seeded random number generator: `?seed=42` repeats a course, `?auto` skips the title screen. A test plays 3 km of 30 courses with a simple bot to check that every course can be survived.
 
 ## GitHub Pages and a custom domain
 

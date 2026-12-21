@@ -11,7 +11,7 @@ const STAGES = [
 ]
 
 const col = (hex: string) => Color3.FromHexString(hex)
-const PEAKS = [[-110, 70, 90], [-30, 100, 120], [60, 82, 100], [140, 64, 80], [-190, 55, 90], [215, 58, 90]] as const
+const PEAKS = [[-110, 95, 110], [-30, 135, 150], [60, 110, 125], [140, 88, 100], [-190, 75, 110], [215, 80, 110]] as const
 
 /** Everything behind and above the slope: sky colour, sun, mountains, light, falling snow. Follows the skier. */
 export class Sky {
@@ -50,7 +50,7 @@ export class Sky {
       const cap = MeshBuilder.CreateCylinder('cap', { diameterTop: 0, diameterBottom: w * 0.39, height: h * 0.37, tessellation: 5 }, scene)
       cap.position.set(x, h * 0.815 - 2, 0)
       cap.rotation.y = x
-      parts.push(paint(body, PALETTE.teal), paint(cap, PALETTE.cream))
+      parts.push(paint(body, PALETTE.teal), paint(cap, '#dbe8ee'))
     }
     const peaks = merge(parts, 'peaks')
     peaks.material = vertexColourMaterial(scene, 'peaks')
