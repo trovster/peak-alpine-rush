@@ -1,0 +1,26 @@
+{
+  "name": "Peak Alpine Rush",
+  "short_name": "Alpine Rush",
+  "description": "One mountain. Endless runs. Unlimited tricks.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFF5E0",
+  "theme_color": "#03474E",
+  "icons": [
+    {
+      "src": "assets/ui/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/ui/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

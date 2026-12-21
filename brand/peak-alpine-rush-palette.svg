@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="504" viewBox="0 0 1200 504" role="img" aria-labelledby="title desc">
+<title id="title">Peak Alpine Rush — Freestyle colour palette</title>
+<desc id="desc">Three ski stripes in gold #FDBF04, orange #F86909 and vermilion #EE371B. Mountain and type in deep teal #03474E.</desc>
+<rect width="1200" height="504" fill="#FFF5E0"/>
+<g font-family="Arial, sans-serif" fill="#03474E" font-weight="bold">
+<g transform="translate(40 75) skewX(-12)">
+<text font-size="49" letter-spacing="-2">PEAK ALPINE RUSH</text>
+</g>
+<g transform="translate(1127 32) skewX(-23)">
+<path fill="#FDBF04" d="M-52 0h24v44h-24z"/>
+<path fill="#F86909" d="M-22 0h24v44h-24z"/>
+<path fill="#EE371B" d="M8 0h24v44h-24z"/>
+</g>
+<g font-size="18" letter-spacing="2">
+<text x="1050" y="61" text-anchor="end">FREESTYLE</text>
+<text x="40" y="364">STRIPE 01</text><text x="320" y="364">STRIPE 02</text><text x="600" y="364">STRIPE 03</text><text x="880" y="364">MOUNTAIN / TEXT</text>
+</g>
+<rect x="40" y="112" width="280" height="210" fill="#FDBF04"/>
+<rect x="320" y="112" width="280" height="210" fill="#F86909"/>
+<rect x="600" y="112" width="280" height="210" fill="#EE371B"/>
+<rect x="880" y="112" width="280" height="210" fill="#03474E"/>
+<g font-size="36" letter-spacing="-1">
+<text x="40" y="413">Gold</text><text x="320" y="413">Orange</text><text x="600" y="413">Vermilion</text><text x="880" y="413">Deep teal</text>
+</g>
+<g font-family="Menlo, monospace" font-weight="normal" font-size="26">
+<text x="40" y="454">#FDBF04</text><text x="320" y="454">#F86909</text><text x="600" y="454">#EE371B</text><text x="880" y="454">#03474E</text>
+</g></g></svg>
