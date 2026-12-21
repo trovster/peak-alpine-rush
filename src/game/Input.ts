@@ -8,6 +8,7 @@ const KEYS: Record<string, Action> = {
   ArrowUp: 'jump',
   KeyW: 'jump',
   Space: 'jump',
+  Enter: 'jump',
   ArrowDown: 'tuck',
   KeyS: 'tuck',
   KeyP: 'pause',

@@ -7,7 +7,8 @@ const canvas = document.createElement('canvas')
 canvas.id = 'game'
 document.querySelector('#app')!.append(canvas)
 
-const game = new Game(canvas, new Input(canvas))
+const params = new URLSearchParams(location.search)
+const game = new Game(canvas, new Input(canvas), Number(params.get('seed')) || 0)
 new UI(game)
 
 // Loading screen (inline in index.html): its bar creeps along while loading; fill it and fade out once the first frames are up.
@@ -21,8 +22,8 @@ requestAnimationFrame(() => requestAnimationFrame(() => {
   }, 250)
 }))
 
-// Dev shortcut: ?auto=1 skips the title screen.
-if (new URLSearchParams(location.search).has('auto')) game.start()
+// Dev shortcuts: ?auto skips the title screen; ?seed=42 repeats a course.
+if (params.has('auto')) (game.start(), game.snapCamera())
 
 // Dev only: lets test scripts inspect and steer the game.
 if (import.meta.env.DEV) Object.assign(window, { game })

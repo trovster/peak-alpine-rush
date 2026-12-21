@@ -1,145 +1,342 @@
 import {
-  Color3, DirectionalLight, DynamicTexture, Engine, HemisphericLight, Mesh, MeshBuilder, Scene, StandardMaterial, Texture, TransformNode, UniversalCamera, Vector3,
+  Color3, DynamicTexture, Engine, InstancedMesh, MeshBuilder, ParticleSystem, Scene, StandardMaterial, Texture, UniversalCamera, Vector3,
 } from '@babylonjs/core'
-import { Run } from './Run'
-import { LANE_WIDTH, Skier } from './Skier'
+import { LANE_WIDTH } from './Skier'
+import { Sim, type Ev } from './Sim'
+import { SkierModel } from './SkierModel'
+import { Sound } from './Sound'
+import { loadSound, saveRun, saveSound, type Best } from './Storage'
 import type { Action, Input } from './Input'
+import { PALETTE, makeProps } from '../world/Props'
+import { Sky } from '../world/Sky'
 
-/** Brand palette (brand/peak-alpine-rush-palette.svg). */
-export const PALETTE = {
-  gold: '#FDBF04',
-  orange: '#F86909',
-  vermilion: '#EE371B',
-  teal: '#03474E',
-  cream: '#FFF5E0',
-}
-
-export type State = 'title' | 'run' | 'paused'
+export type State = 'title' | 'run' | 'paused' | 'over'
 
 export interface Hud {
   state: State
+  /** metres skied */
   distance: number
-  speed: number
+  /** km/h */
+  kmh: number
+  /** metres plus tricks, grinds and coins */
+  total: number
+  multiplier: number
+  /** 0..1: how much of the combo timer is left */
+  combo: number
+  shield: boolean
+  boost: boolean
+  /** seconds since the crash */
+  overT: number
 }
 
-const c3 = (hex: string) => Color3.FromHexString(hex)
-const TITLE_SPEED = 6
+export interface Result {
+  score: number
+  distance: number
+  best: Best
+  record: boolean
+}
+
+const NAME = { spin: '360', backflip: 'Backflip', frontflip: 'Frontflip' }
 /** How far ahead scenery is spread before it is recycled behind the skier. */
-const SPAN = 240
+const SPAN = 260
+
+const c3 = (hex: string) => Color3.FromHexString(hex)
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 
 export class Game {
   readonly engine: Engine
   readonly scene: Scene
-  readonly skier = new Skier()
-  run = new Run()
+  readonly sound = new Sound()
+  sim: Sim
   state: State = 'title'
+  result?: Result
   onHud: (h: Hud) => void = () => {}
+  onToast: (text: string) => void = () => {}
+  onOver: (r: Result) => void = () => {}
 
-  private model: TransformNode
-  private ground: StandardMaterial
+  private model: SkierModel
+  private sky: Sky
+  private cam: UniversalCamera
+  private props: ReturnType<typeof makeProps>
   private groundTex!: DynamicTexture
-  private trees: Mesh[] = []
-  private speed = TITLE_SPEED
+  private ground
+  private scenery: InstancedMesh[] = []
+  private powder: ParticleSystem
+  private sparks: ParticleSystem
+  private sprays: ParticleSystem[] = []
+  private t = 0
+  private overT = 0
+  private blend = 0
+  private seed: number
+  private lastSpeed = 0
 
-  constructor(canvas: HTMLCanvasElement, input: Input) {
-    this.engine = new Engine(canvas, true, { adaptToDeviceRatio: true })
+  constructor(canvas: HTMLCanvasElement, input: Input, seed = 0) {
+    this.seed = seed
+    this.engine = new Engine(canvas, true, { adaptToDeviceRatio: false })
     this.scene = new Scene(this.engine)
     const { scene } = this
-    scene.clearColor = c3(PALETTE.cream).toColor4()
-    scene.fogMode = Scene.FOGMODE_EXP2
-    scene.fogColor = c3(PALETTE.cream)
-    scene.fogDensity = 0.009
+    this.fit()
+    this.sound.setOn(loadSound())
 
-    const sky = new HemisphericLight('sky', new Vector3(0.2, 1, -0.3), scene)
-    sky.diffuse = c3('#FFFFFF')
-    sky.groundColor = c3('#9fb6c4') // cool teal-ish shade on the underside of every face
-    sky.intensity = 0.95
-    const sun = new DirectionalLight('sun', new Vector3(-0.4, -1, 0.6), scene)
-    sun.intensity = 0.5
+    this.cam = new UniversalCamera('cam', new Vector3(0, 3, -7), scene)
+    this.cam.minZ = 0.5
+    this.cam.maxZ = 420
+    this.sky = new Sky(scene)
+    this.props = makeProps(scene)
 
-    const cam = new UniversalCamera('cam', new Vector3(0, 3.6, -7), scene)
-    cam.setTarget(new Vector3(0, 1.2, 10))
-    cam.fov = 0.95
-    cam.minZ = 0.5
-    cam.maxZ = 400
+    this.ground = MeshBuilder.CreateGround('snow', { width: 140, height: 420 }, scene)
+    this.ground.material = this.makeGround()
+    this.ground.isPickable = false
 
-    // snow: one wide strip with lane lines, scrolled to give speed
-    this.ground = this.makeGround()
-    const plane = MeshBuilder.CreateGround('snow', { width: 120, height: 400 }, scene)
-    plane.position.z = 150
-    plane.material = this.ground
+    this.model = new SkierModel(scene)
+    const dot = this.dotTexture()
+    this.powder = this.spray(dot, '#ffffff', '#dfeaf0', 0.1, 0.28)
+    this.sparks = this.spray(dot, PALETTE.gold, PALETTE.orange, 0.06, 0.14)
+    this.makeScenery()
 
-    this.makeMountains()
-    this.makeTrees()
-    this.model = this.makeSkier()
-
+    this.sim = new Sim(this.nextSeed())
     input.onAction = (a) => this.act(a)
-    addEventListener('resize', () => this.engine.resize())
+    addEventListener('resize', () => this.fit())
     this.engine.runRenderLoop(() => this.frame(Math.min(this.engine.getDeltaTime() / 1000, 0.05)))
   }
 
-  /** Start (or restart) a run from the title screen. */
+  /** Start (or restart) a run. */
   start() {
-    this.run = new Run()
+    if (this.state === 'run' || this.state === 'paused') return
+    this.sound.unlock()
+    this.dropViews()
+    this.sim = new Sim(this.nextSeed())
+    this.model.reset()
+    this.result = undefined
+    this.overT = 0
     this.state = 'run'
+    this.sound.play('click')
+  }
+
+  /** Jump the camera straight to where it is going (dev shortcut and tests). */
+  snapCamera() {
+    this.blend = this.state === 'title' ? 0 : 1
   }
 
   toTitle() {
+    this.dropViews()
+    this.sim = new Sim(this.nextSeed())
+    this.model.reset()
     this.state = 'title'
   }
 
-  pause(on = this.state === 'run') {
+  pause(on: boolean) {
     if (on && this.state === 'run') this.state = 'paused'
     else if (!on && this.state === 'paused') this.state = 'run'
   }
 
+  get soundOn() {
+    return this.sound.on
+  }
+
+  toggleSound() {
+    this.sound.unlock()
+    this.sound.setOn(!this.sound.on)
+    saveSound(this.sound.on)
+    return this.sound.on
+  }
+
   act(a: Action) {
-    if (a === 'pause') this.pause(this.state === 'run')
-    else if (this.state === 'paused') this.pause(false)
-    else if (this.state === 'run' && (a === 'left' || a === 'right')) this.skier.move(a === 'left' ? -1 : 1)
+    if (this.state === 'title') return a === 'pause' ? undefined : this.start()
+    if (this.state === 'over') return this.overT > 1 && a !== 'pause' ? (this.toTitle(), this.start()) : undefined
+    if (a === 'pause') return this.pause(this.state === 'run')
+    if (this.state === 'paused') return this.pause(false)
+    const before = this.sim.skier.state
+    this.sim.act(a)
+    if (before !== 'air' && this.sim.skier.state === 'air') this.sound.play('jump')
+  }
+
+  private nextSeed() {
+    return this.seed || 1 + Math.floor(Math.random() * 1e9)
+  }
+
+  private fit() {
+    this.engine.setHardwareScalingLevel(1 / Math.min(devicePixelRatio || 1, 2))
+    this.engine.resize()
   }
 
   private frame(dt: number) {
+    const { sim } = this
     if (this.state !== 'paused') {
-      if (this.state === 'run') this.run.update(dt)
-      // ease towards the target so starting and slowing never snap
-      this.speed += ((this.state === 'run' ? this.run.speed : TITLE_SPEED) - this.speed) * (1 - Math.exp(-dt / 0.4))
-      this.skier.update(dt)
-      this.scroll(dt)
+      this.t += dt
+      if (this.state !== 'title') sim.update(dt)
+      if (this.state === 'over') this.overT += dt
+      for (const e of sim.events.splice(0)) this.event(e)
     }
-    this.model.position.x = this.skier.x
-    this.model.rotation.z = -this.skier.lean * 0.35
-    this.model.rotation.y = -this.skier.lean * 0.25
-    this.onHud({ state: this.state, distance: this.run.distance, speed: this.speed })
+    this.syncItems()
+    const z = sim.z
+    const sk = sim.skier
+    this.model.update(this.state === 'paused' ? 0 : dt, sk, z, this.t, {
+      calm: this.state === 'title',
+      stumbling: sim.slow < 0.9,
+      shield: sim.shield,
+      crashed: sim.over,
+    })
+    this.camera(dt)
+    this.sky.update(z, sim.z, this.cam.position)
+    this.ground.position.z = z + 150
+    this.groundTex.vOffset = z / 40
+    this.recycleScenery(z)
+    this.effects()
+    const speed = this.state === 'run' ? sim.speed : 0
+    this.sound.carving(sim.over || this.state === 'paused' ? 0 : speed, sk.state === 'grind' && this.state === 'run')
+    this.lastSpeed = speed
+    this.onHud({
+      state: this.state,
+      distance: z,
+      kmh: Math.round(speed * 3.6),
+      total: sim.total,
+      multiplier: sim.score.multiplier,
+      combo: sim.score.combo / 4,
+      shield: sim.shield,
+      boost: sim.boostT > 0,
+      overT: this.overT,
+    })
     this.scene.render()
   }
 
-  /** The skier stays put; the slope and its scenery run towards the camera. */
-  private scroll(dt: number) {
-    const dz = this.speed * dt
-    this.groundTex.vOffset += dz / 40 // one tile is 40 m
-    for (const t of this.trees) {
-      t.position.z -= dz
-      if (t.position.z < -12) Object.assign(t.position, { x: this.treeX(), z: t.position.z + SPAN })
+  private event(e: Ev) {
+    switch (e.t) {
+      case 'launch':
+        this.sound.play('jump')
+        break
+      case 'land':
+        this.powder.manualEmitCount += 40
+        if (e.quality === 'stumble') {
+          this.sound.play('stumble')
+          this.onToast('Stumble!')
+        } else if (e.tricks.length) {
+          this.sound.play('trick')
+          const mult = this.sim.score.multiplier
+          this.onToast(`${e.tricks.map((t) => NAME[t]).join(' + ')} +${e.points}${mult > 2 ? ` ×${mult - 1}` : ''}`)
+        } else this.sound.play('land')
+        break
+      case 'crash':
+        this.sound.play('crash')
+        this.powder.manualEmitCount += 120
+        this.finish()
+        break
+      case 'coin':
+      case 'boost':
+      case 'shield':
+      case 'shieldBreak':
+        this.sound.play(e.t)
+        break
     }
   }
 
-  private treeX() {
-    return (Math.random() < 0.5 ? -1 : 1) * (LANE_WIDTH * 2 + 3 + Math.random() * 40)
+  private finish() {
+    this.state = 'over'
+    this.overT = 0
+    const { best, record } = saveRun(this.sim.total, Math.floor(this.sim.z))
+    this.result = { score: this.sim.total, distance: Math.floor(this.sim.z), best, record }
+    this.onOver(this.result)
+  }
+
+  /** Spawn views for new items, hide used ones and drop those left behind. */
+  private syncItems() {
+    const { course } = this.sim
+    for (const i of course.items) {
+      if (!i.view) i.view = this.props.spawn(i.kind, i.x, i.z)
+      ;(i.view as InstancedMesh).setEnabled(!i.done)
+    }
+    for (const i of course.prune(this.sim.z)) (i.view as InstancedMesh | undefined)?.dispose()
+  }
+
+  private dropViews() {
+    for (const i of this.sim.course.items) (i.view as InstancedMesh | undefined)?.dispose()
+    this.sim.course.items = []
+  }
+
+  private camera(dt: number) {
+    const { sim, cam } = this
+    const s = sim.skier
+    const target = this.state === 'title' ? 0 : 1
+    this.blend += (target - this.blend) * (1 - Math.exp(-dt / 0.45))
+    const e = this.blend * this.blend * (3 - 2 * this.blend)
+    const z = sim.z
+    // title: a three-quarter view from the front; run: behind and above
+    const from = new Vector3(2.6, 1.4, z + 7.5)
+    const aim = new Vector3(-0.1, 1.5, z)
+    const chase = new Vector3(s.x * 0.55, 3.3 + s.y * 0.35, z - 6.8)
+    const look = new Vector3(s.x * 0.75, 1.2 + s.y * 0.45, z + 9)
+    cam.position = Vector3.Lerp(from, chase, e)
+    cam.setTarget(Vector3.Lerp(aim, look, e))
+    cam.fov = lerp(0.8, 0.95 + (this.lastSpeed / 34) * 0.12, e)
+  }
+
+  private effects() {
+    const { sim, model } = this
+    const s = sim.skier
+    const tail = model.tail.getAbsolutePosition()
+    ;(this.powder.emitter as Vector3).copyFrom(tail)
+    ;(this.sparks.emitter as Vector3).copyFrom(tail)
+    const moving = this.state === 'run' && !sim.over
+    for (const ps of this.sprays) this.aim(ps, sim.speed)
+    this.powder.emitRate = moving && s.state === 'ground' ? 70 + sim.speed * 5 : 0
+    this.sparks.emitRate = moving && (s.state === 'grind' || sim.boostT > 0) ? 160 : 0
+    this.sparks.color1 = c3(s.state === 'grind' ? PALETTE.gold : PALETTE.orange).toColor4(1)
+  }
+
+  private spray(tex: Texture, c1: string, c2: string, size0: number, size1: number) {
+    const ps = new ParticleSystem('spray', 600, this.scene)
+    ps.particleTexture = tex
+    ps.emitter = new Vector3()
+    ps.minEmitBox = new Vector3(-0.3, 0, 0)
+    ps.maxEmitBox = new Vector3(0.3, 0, 0)
+    ps.gravity = new Vector3(0, -9, 0)
+    ps.minEmitPower = ps.maxEmitPower = 1
+    ps.minLifeTime = 0.25
+    ps.maxLifeTime = 0.55
+    ps.minSize = size0
+    ps.maxSize = size1
+    ps.color1 = c3(c1).toColor4(0.7)
+    ps.color2 = c3(c2).toColor4(0.6)
+    ps.colorDead = c3(c2).toColor4(0)
+    ps.blendMode = ParticleSystem.BLENDMODE_STANDARD
+    ps.emitRate = 0
+    this.sprays.push(ps)
+    this.aim(ps, 0)
+    ps.start()
+    return ps
+  }
+
+  /** Spray flies sideways and up, and forward at about the skier's speed, so the camera behind never flies through it. */
+  private aim(ps: ParticleSystem, speed: number) {
+    ps.direction1.set(-2.5, 1.2, speed * 0.5)
+    ps.direction2.set(2.5, 2.8, speed * 0.8)
+  }
+
+  private dotTexture() {
+    const t = new DynamicTexture('dot', 32, this.scene)
+    const g = t.getContext()
+    const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16)
+    grad.addColorStop(0, '#fff')
+    grad.addColorStop(1, '#fff0')
+    g.fillStyle = grad
+    g.fillRect(0, 0, 32, 32)
+    t.hasAlpha = true
+    t.update()
+    return t
   }
 
   private makeGround() {
-    // 2048 px across the 120 m strip (~6 cm a pixel); one tile is 40 m of slope
+    // 2048 px across the 140 m strip (~7 cm a pixel); one tile is 40 m of slope
     const W = 2048
     const H = 256
     const tex = new DynamicTexture('snow', { width: W, height: H }, this.scene, true)
     const g = tex.getContext()
-    g.fillStyle = PALETTE.cream
+    g.fillStyle = '#EBF2F3' // pale ice: a cooler white than the cream sky, so the horizon shows
     g.fillRect(0, 0, W, H)
-    g.fillStyle = '#c3d3da'
-    for (const edge of [-1.5, -0.5, 0.5, 1.5]) g.fillRect(((edge * LANE_WIDTH + 60) / 120) * W - 3, 0, 6, H * 0.55) // lane dashes
+    g.fillStyle = '#c3d3db'
+    for (const edge of [-1.5, -0.5, 0.5, 1.5]) g.fillRect(((edge * LANE_WIDTH + 70) / 140) * W - 2, 0, 4, H * 0.5) // lane dashes
     tex.update()
-    tex.vScale = 400 / 40
+    tex.vScale = 420 / 40
     tex.wrapU = Texture.CLAMP_ADDRESSMODE
     tex.wrapV = Texture.WRAP_ADDRESSMODE
     const m = new StandardMaterial('snow', this.scene)
@@ -149,51 +346,33 @@ export class Game {
     return m
   }
 
-  private makeMountains() {
-    const m = new StandardMaterial('peak', this.scene)
-    m.diffuseColor = c3(PALETTE.teal)
-    m.specularColor = Color3.Black()
-    for (const [x, h, w] of [[-90, 70, 90], [-20, 95, 110], [60, 80, 100], [130, 60, 80]] as const) {
-      const p = MeshBuilder.CreateCylinder('peak', { diameterTop: 0, diameterBottom: w, height: h, tessellation: 5 }, this.scene)
-      p.position.set(x, h / 2 - 2, 330)
-      p.material = m
-      p.convertToFlatShadedMesh()
-      p.applyFog = false
+  private makeScenery() {
+    for (let i = 0; i < 90; i++) {
+      const t = this.props.masters.T.createInstance(`pine${i}`)
+      this.place(t, Math.random() * SPAN - 20)
+      this.scenery.push(t)
     }
   }
 
-  private makeTrees() {
-    const mat = new StandardMaterial('tree', this.scene)
-    mat.diffuseColor = c3(PALETTE.teal)
-    mat.specularColor = Color3.Black()
-    const master = MeshBuilder.CreateCylinder('tree', { diameterTop: 0, diameterBottom: 3, height: 6, tessellation: 6 }, this.scene)
-    master.material = mat
-    master.convertToFlatShadedMesh()
-    master.setEnabled(false)
-    for (let i = 0; i < 70; i++) {
-      const t = master.createInstance(`tree${i}`) as unknown as Mesh
-      t.position.set(this.treeX(), 3, -12 + Math.random() * SPAN)
-      t.scaling.setAll(0.8 + Math.random() * 0.7)
-      this.trees.push(t)
-    }
+  private place(t: InstancedMesh, z: number) {
+    const side = Math.random() < 0.5 ? -1 : 1
+    t.position.set(side * (LANE_WIDTH * 1.5 + 3.5 + Math.random() * 42), 0, z)
+    const s = 0.8 + Math.random() * 0.9
+    t.scaling.set(s, s * (0.9 + Math.random() * 0.4), s)
+    t.rotation.y = Math.random() * 6
   }
 
-  /** Placeholder skier: replaced by the articulated rig in src/game/SkierModel.ts (milestone 3). */
-  private makeSkier() {
-    const root = new TransformNode('skier', this.scene)
-    const part = (name: string, hex: string, mesh: Mesh, x: number, y: number, z = 0) => {
-      const m = new StandardMaterial(name, this.scene)
-      m.diffuseColor = c3(hex)
-      m.specularColor = Color3.Black()
-      mesh.material = m
-      mesh.parent = root
-      mesh.position.set(x, y, z)
+  private recycleScenery(z: number) {
+    for (const t of this.scenery) if (t.position.z < z - 20) this.place(t, t.position.z + SPAN)
+    // pickups turn and bob
+    for (const i of this.sim.course.items) {
+      if (i.kind !== '*' && i.kind !== 'B' && i.kind !== 'H') continue
+      const v = i.view as InstancedMesh | undefined
+      if (v && Math.abs(i.z - z) < 90) {
+        v.rotation.y = this.t * 2.2 + i.z
+        v.position.y = Math.sin(this.t * 3 + i.z) * 0.08
+      }
     }
-    part('legs', PALETTE.teal, MeshBuilder.CreateBox('legs', { width: 0.5, height: 0.8, depth: 0.3 }, this.scene), 0, 0.5)
-    part('jacket', PALETTE.orange, MeshBuilder.CreateBox('jacket', { width: 0.6, height: 0.7, depth: 0.35 }, this.scene), 0, 1.2)
-    part('stripe', PALETTE.gold, MeshBuilder.CreateBox('stripe', { width: 0.62, height: 0.12, depth: 0.37 }, this.scene), 0, 1.25)
-    part('head', PALETTE.vermilion, MeshBuilder.CreateSphere('head', { diameter: 0.38, segments: 6 }, this.scene), 0, 1.75)
-    for (const x of [-0.18, 0.18]) part('ski', PALETTE.teal, MeshBuilder.CreateBox('ski', { width: 0.12, height: 0.05, depth: 1.8 }, this.scene), x, 0.05, 0.3)
-    return root
   }
 }
+
