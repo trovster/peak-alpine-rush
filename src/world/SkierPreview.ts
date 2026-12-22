@@ -127,8 +127,9 @@ export class SkierPreview {
     }
     this.orbit.update(dt)
     this.mixer.update(dt)
-    renderer.setViewport(left, innerHeight - bottom, width, height)
+    const { clientWidth, clientHeight } = renderer.domElement
+    renderer.setViewport(left, clientHeight - bottom, width, height)
     renderer.render(this.scene, this.camera)
-    renderer.setViewport(0, 0, innerWidth, innerHeight)
+    renderer.setViewport(0, 0, clientWidth, clientHeight)
   }
 }

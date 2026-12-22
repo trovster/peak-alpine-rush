@@ -29,6 +29,11 @@ body,
   overflow: hidden;
   touch-action: none;
 }
+/* iOS home-screen app: page content the height of the screen (see main.ts) */
+.standalone :is(body, #app, #game, #splash) {
+  position: absolute;
+  height: var(--app-h, 100%);
+}
 #app {
   isolation: isolate;
 }

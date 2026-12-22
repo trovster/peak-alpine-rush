@@ -69,13 +69,14 @@ export class Resort {
     this.key.shadow.radius = 2
     this.mountains(assets)
     this.fit()
-    addEventListener('resize', () => this.fit())
+    // Follow the canvas's own size, not window resize: iOS rotations and the home-screen height fix change it without a usable resize event.
+    new ResizeObserver(() => this.fit()).observe(renderer.domElement)
   }
 
   private fit() {
     const { renderer, camera } = this
-    const w = innerWidth,
-      h = innerHeight
+    const { clientWidth: w, clientHeight: h } = renderer.domElement
+    if (!w || !h) return
     renderer.setPixelRatio(Math.min(2, devicePixelRatio, Math.sqrt(2800000 / (w * h))))
     renderer.setSize(w, h, false)
     camera.aspect = w / h
