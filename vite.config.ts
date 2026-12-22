@@ -13,6 +13,7 @@ const offline = {
       )
     const files = ['./', ...Object.keys(bundle), ...pub('').filter((f) => !f.startsWith('assets/startup/'))].sort() // launch images are only read by iOS at install
     const hash = createHash('sha256').update(JSON.stringify(files))
+    hash.update(readFileSync('index.html')) // its name never changes
     for (const file of files) if (file !== './' && !(file in bundle)) hash.update(readFileSync('public/' + file))
     const version = hash.digest('hex').slice(0, 10)
     this.emitFile({
@@ -21,7 +22,8 @@ const offline = {
       source: `const CACHE = 'peak-alpine-rush-${version}'
 const FILES = ${JSON.stringify(files)}
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()))
+  // no-cache: check with the server, or a file the browser still holds from the last version ends up in this one
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'no-cache' })))).then(() => self.skipWaiting()))
 })
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('peak-alpine-rush-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()))
